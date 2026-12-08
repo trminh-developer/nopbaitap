@@ -114,8 +114,9 @@ select {
   --bs-btn-disabled-border-color: #7067c4;
 }
 .hero {
-  padding-top: 50px;
-  padding-bottom: 78px;
+  min-height: 100vh;
+  padding-top: 40px;
+  padding-bottom: 40px;
 }
 .hero-copy {
   padding-right: 40px;
