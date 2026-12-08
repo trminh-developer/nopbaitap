@@ -115,6 +115,7 @@ select {
 }
 .hero {
   min-height: 100vh;
+  min-height: 100dvh;
   padding-top: 40px;
   padding-bottom: 40px;
 }
@@ -191,7 +192,7 @@ h1 > span {
 }
 .upload-card {
   margin: auto;
-  padding: 100px;
+  padding: 48px 52px;
   background: linear-gradient(135deg, rgba(20, 23, 35, 0.62), rgba(14, 17, 27, 0.68));
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -278,8 +279,9 @@ fieldset {
 }
 .attachment-heading {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 10px;
+  gap: 6px 10px;
   margin-top: 26px;
   margin-bottom: 12px;
   font-size: 10px;
@@ -521,15 +523,16 @@ fieldset {
   color: #fff;
   z-index: 20;
 }
-@media (min-width: 992px) {
-  #nop-bai {
-    padding-left: 26px;
-  }
-}
 @media (max-width: 991.98px) {
+  body {
+    background-attachment: scroll;
+  }
   .hero {
-    padding-top: 24px;
-    padding-bottom: 48px;
+    padding-top: 28px;
+    padding-bottom: 40px;
+  }
+  .upload-card {
+    padding: 36px 32px;
   }
   .hero-copy {
     padding-right: 12px;
@@ -551,10 +554,16 @@ fieldset {
     margin-top: 20px;
   }
 }
+@media (max-width: 767.98px) {
+  .form-control,
+  .form-select {
+    font-size: 16px;
+  }
+}
 @media (max-width: 575.98px) {
   .container {
-    padding-left: 22px;
-    padding-right: 22px;
+    padding-left: 16px;
+    padding-right: 16px;
   }
   .page-header {
     padding-top: 22px;
@@ -587,8 +596,25 @@ fieldset {
     gap: 14px !important;
   }
   .upload-card {
-    padding: 23px 19px;
+    padding: 24px 18px;
     border-radius: 17px;
+  }
+  .form-logo {
+    width: 44px;
+    height: 44px;
+  }
+  .upload-card h2 {
+    font-size: 20px;
+  }
+  .remove-file {
+    min-width: 36px;
+    min-height: 36px;
+    display: inline-grid;
+    place-items: center;
+  }
+  .review-details {
+    grid-template-columns: 80px minmax(0, 1fr);
+    gap: 8px 10px;
   }
   .section-heading > p {
     display: none;
