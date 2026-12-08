@@ -479,9 +479,9 @@ input[type="date"] {
   font-size: 11px;
 }
 .page-footer a {
-  font-size: 11px;
+  font-size: inherit;
   text-decoration: none;
-  color: #a9a0dc;
+  color: #f3f2fa;
 }
 .modal-content {
   background: #171a26;
