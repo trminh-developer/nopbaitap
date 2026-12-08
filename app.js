@@ -2,7 +2,7 @@
   "use strict";
   // Cập nhật URL /exec tại đây khi triển khai Google Apps Script khác.
   const API_URL =
-    "https://script.google.com/macros/s/AKfycbziQz-8yUlOpZWHpGeGs7ZToc3SW1EZ4--O_KhitZVvN0A9a-SpPe2Vg7UOdEl1yzqnXQ/exec";
+    "https://script.google.com/macros/s/AKfycbwU2Mjgfvw6tDfhV5QXXojAx2IOI58NlpEtrz1Orbgx3Hh6xyia7JNW4kZW1xZ7vaUNFg/exec";
   const $ = (id) => document.getElementById(id);
   const form = $("uploadForm");
   let files = [];
