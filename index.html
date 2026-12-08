@@ -30,27 +30,22 @@
             <h2 id="form-title">Nộp bài tập</h2>
           </div>
           <div id="appError" class="alert alert-danger" role="alert" hidden></div>
-          <noscript>
-            <p class="alert alert-warning">Vui lòng bật JavaScript để nộp bài.</p>
-          </noscript>
           <form id="uploadForm" novalidate>
             <fieldset id="formFields">
-              <legend class="visually-hidden">Thông tin và file bài tập</legend>
               <div class="row g-3">
                 <div class="col-sm-6">
-                  <label class="form-label" for="studentName">Họ và tên</label>
+                  <label class="form-label" for="studentName">Họ và tên:</label>
                   <input class="form-control" id="studentName" name="studentName" autocomplete="name"
                     placeholder="Nhập họ và tên" required aria-describedby="nameError">
                   <div class="invalid-feedback" id="nameError">Vui lòng nhập họ và tên.</div>
                 </div>
                 <div class="col-sm-6">
-                  <label class="form-label" for="studentId">Pháp danh</label>
+                  <label class="form-label" for="studentId">Pháp danh:</label>
                   <input class="form-control" id="studentId" name="studentId" autocomplete="off"
-                    placeholder="Nhập pháp danh" aria-describedby="studentIdError">
-                  <div class="invalid-feedback" id="studentIdError">Vui lòng nhập pháp danh.</div>
+                    placeholder="Nhập pháp danh">
                 </div>
                 <div class="col-sm-6">
-                  <label class="form-label" for="course">Bậc</label>
+                  <label class="form-label" for="course">Bậc:</label>
                   <select class="form-select" id="course" name="course" required aria-describedby="courseError">
                     <option value="" disabled selected>-- Chọn bậc --</option>
                     <option value="Mở mắt">Mở mắt</option>
@@ -65,13 +60,13 @@
                   <div class="invalid-feedback" id="courseError">Vui lòng chọn bậc.</div>
                 </div>
                 <div class="col-sm-6">
-                  <label class="form-label" for="submissionDate">Ngày nộp</label>
+                  <label class="form-label" for="submissionDate">Ngày nộp:</label>
                   <input type="date" class="form-control" id="submissionDate" name="submissionDate" required disabled
                     aria-describedby="submissionDateError" title="Vui lòng chọn bậc trước khi chọn ngày">
                   <div class="invalid-feedback" id="submissionDateError">Vui lòng chọn ngày nộp.</div>
                 </div>
               </div>
-              <div class="attachment-heading"><span>FILE BÀI TẬP</span><span>Tối đa 1 GB / file</span></div>
+              <div class="attachment-heading"><span>FILE BÀI TẬP</span></div>
               <button class="dropzone w-100" id="dropzone" type="button" aria-describedby="fileHelp filesError">
                 <svg class="upload-icon" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                   stroke-width="1.5" aria-hidden="true">
@@ -113,37 +108,12 @@
       <p class="mb-0">&copy; 2026 Trần Đức Minh | GĐPT Chính Phước</p>
     </div>
   </footer>
-  <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content">
-        <div class="modal-header border-0">
-          <h2 class="modal-title fs-5" id="confirmTitle">Xác nhận nộp bài</h2><button type="button" class="btn-close"
-            data-bs-dismiss="modal" aria-label="Đóng"></button>
-        </div>
-        <div class="modal-body pt-0">
-          <p class="text-body-secondary">Kiểm tra thông tin trước khi nộp bài.</p>
-          <dl id="confirmDetails" class="review-details mb-0"></dl>
-        </div>
-        <div class="modal-footer border-0"><button type="button" class="btn btn-outline-secondary"
-            data-bs-dismiss="modal">Quay lại</button><button type="button" class="btn btn-primary"
-            id="confirmSubmit">Xác nhận gửi bài</button></div>
-      </div>
-    </div>
-  </div>
-  <div class="modal fade" id="resultModal" tabindex="-1" aria-labelledby="resultTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content">
-        <div class="modal-header border-0">
-          <h2 class="modal-title fs-5" id="resultTitle"></h2><button type="button" class="btn-close"
-            data-bs-dismiss="modal" aria-label="Đóng"></button>
-        </div>
-        <div class="modal-body pt-0">
-          <p id="resultMessage" class="text-body-secondary"></p>
-          <ul id="resultFiles" class="list-unstyled receipt-list mb-0"></ul>
-        </div>
-        <div class="modal-footer border-0"><button type="button" class="btn btn-primary"
-            data-bs-dismiss="modal">Đóng</button></div>
-      </div>
+  <div id="resultOverlay" class="result-overlay" role="dialog" aria-modal="true" aria-labelledby="resultTitle" hidden>
+    <div class="result-card">
+      <h2 class="fs-5 mb-2" id="resultTitle"></h2>
+      <p id="resultMessage" class="text-body-secondary mb-3"></p>
+      <ul id="resultFiles" class="list-unstyled receipt-list mb-3"></ul>
+      <button type="button" class="btn btn-primary w-100" id="closeResult">Đóng</button>
     </div>
   </div>
 </body>

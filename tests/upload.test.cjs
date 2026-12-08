@@ -431,13 +431,12 @@ test("GET health reports the deployed protocol without creating Drive files", ()
   assert.equal(api.created.length, 0);
 });
 
-test("backend rejects missing Student ID and validates the 1 GB boundary", () => {
+test("backend allows empty Student ID and validates the 1 GB boundary", () => {
   const api = backend();
-  for (const studentId of ["", " ", undefined])
-    assert.equal(
-      api.post({ ...student, studentId, files: [file] }).success,
-      false,
-    );
+  for (const studentId of ["", " ", undefined]) {
+    const res = api.post({ ...student, studentId, files: [file] });
+    assert.equal(res.success, true);
+  }
   assert.equal(
     api.post({ ...student, files: [{ ...file, size: 1073741825 }] }).success,
     false,
@@ -719,17 +718,26 @@ function formHarness({ omitScripts = [], missingIds = [] } = {}) {
     for (const id of ["studentName", "studentId", "course", "submissionDate"]) if (elements.has(id)) elements.get(id).value = "";
   };
   const api = backend();
+  const scheduledTimers = [];
+  let nextTimerId = 1;
   const context = {
     document: { getElementById: id => elements.get(id), createElement: () => new Element() },
-    bootstrap: { Modal: class {
-      constructor(element) { this.element = element; }
-      show() { this.element.dispatch("shown.bs.modal"); }
-      hide() { this.element.dispatch("hidden.bs.modal"); }
-    } },
     URL,
     location: { href: "http://localhost/" },
     navigator: { userAgent: "node" },
-    setTimeout: callback => callback(),
+    setTimeout: (callback, delay = 0) => {
+      if (delay <= 5000) {
+        callback();
+        return 0;
+      }
+      const entry = { id: nextTimerId++, delay, callback, cleared: false };
+      scheduledTimers.push(entry);
+      return entry.id;
+    },
+    clearTimeout: id => {
+      const entry = scheduledTimers.find(item => item.id === id);
+      if (entry) entry.cleared = true;
+    },
     fetch: async (_url, request) => ({ ok: true, json: async () => api.post(JSON.parse(request.body)) }),
     FileReader: class {
       readAsDataURL(input) { this.result = "data:application/octet-stream;base64," + input.base64; this.onload(); }
@@ -748,7 +756,7 @@ function formHarness({ omitScripts = [], missingIds = [] } = {}) {
       data: JSON.stringify(api.post(JSON.parse(data))),
     });
   }
-  return { get: id => elements.get(id), api };
+  return { get: id => elements.get(id), api, scheduledTimers };
 }
 
 function fillSubmission(form) {
@@ -788,26 +796,12 @@ test("selecting and clearing level enables, disables, and clears submissionDate"
   assert.equal(form.get("submissionDate").value, "");
 });
 
-test("confirmation uses the dharma name, selected level, and DD/MM/YYYY date", () => {
+test("the simplified form completes an upload into level/date folder, shows centered notification, and resets", async () => {
   const form = formHarness();
   fillSubmission(form);
-  form.get("uploadForm").dispatch("submit");
-  const values = form.get("confirmDetails").children.map(element => element.textContent);
-  assert.equal(values.includes("Pháp danh"), true);
-  assert.equal(values.includes("Bậc"), true);
-  assert.equal(values.includes("Bậc 2"), true);
-  assert.equal(values.includes("Ngày nộp"), true);
-  assert.equal(values.includes("08/12/2026"), true);
-  assert.equal(values.includes("Lớp"), false);
-  assert.equal(values.includes("Khoa"), false);
-  assert.equal(values.includes("Ngành"), false);
-});
-
-test("the simplified form completes an upload into level/date folder and resets", async () => {
-  const form = formHarness();
-  fillSubmission(form);
+  assert.equal(form.get("resultOverlay").hidden, true);
   await form.get("uploadForm").dispatch("submit");
-  await form.get("confirmSubmit").dispatch("click");
+  assert.equal(form.get("resultOverlay").hidden, false);
   assert.equal(form.get("resultTitle").textContent, "Nộp bài thành công!");
   assert.equal(form.get("formFields").disabled, false);
   assert.equal(form.get("fileSection").hidden, true);
@@ -817,6 +811,21 @@ test("the simplified form completes an upload into level/date folder and resets"
   assert.equal(form.get("submissionDate").value, "");
   assert.equal(form.api.created[0].folder, "subfolder_Bậc 2/08/12/2026");
   assert.equal(form.api.created[0].done, true);
+  assert.equal(form.scheduledTimers.length, 1);
+  assert.equal(form.scheduledTimers[0].delay, 10000);
+  form.scheduledTimers[0].callback();
+  assert.equal(form.get("resultOverlay").hidden, true);
+});
+
+test("form submits successfully when dharma name (studentId) is empty", async () => {
+  const form = formHarness();
+  fillSubmission(form);
+  form.get("studentId").value = "";
+  await form.get("uploadForm").dispatch("submit");
+  assert.equal(form.get("resultOverlay").hidden, false);
+  assert.equal(form.get("resultTitle").textContent, "Nộp bài thành công!");
+  assert.equal(form.api.created[0].name, `${student.studentName}_${file.name}`);
+  form.get("closeResult").dispatch("click");
 });
 
 test("a missing upload script disables submission with an accurate message", () => {

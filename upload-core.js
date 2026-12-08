@@ -5,10 +5,6 @@
   const CHUNK_SIZE = 8 * 1024 * 1024;
   const PROTOCOL = "resumable-v3";
 
-  function normalizeClass(value) {
-    return typeof value === "string" ? value.trim().toUpperCase() : "";
-  }
-
   function normalizeSubmissionDate(value) {
     if (typeof value !== "string") return "";
     const trimmed = value.trim();
@@ -49,20 +45,20 @@
 
   function mergeFiles(current, incoming) {
     const files = current.slice();
+    const seen = new Set(files.map((item) => item.name + "\0" + item.size));
     const warnings = [];
     for (const file of Array.from(incoming)) {
       if (file.size > MAX_SIZE) {
         warnings.push(file.name + ": vượt quá 1 GB.");
         continue;
       }
-      if (
-        files.some((item) => item.name === file.name && item.size === file.size)
-      )
-        continue;
+      const key = file.name + "\0" + file.size;
+      if (seen.has(key)) continue;
       if (files.length >= MAX_FILES) {
         warnings.push("Chỉ chọn tối đa 10 file.");
         break;
       }
+      seen.add(key);
       files.push(file);
     }
     return { files, warnings };
@@ -359,7 +355,6 @@
   root.UploadCore = Object.freeze({
     MAX_SIZE,
     CHUNK_SIZE,
-    normalizeClass,
     normalizeSubmissionDate,
     mergeFiles,
     confirmedFiles,

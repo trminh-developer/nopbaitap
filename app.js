@@ -7,7 +7,7 @@
   const form = $("uploadForm");
   let files = [];
   let busy = false;
-  let reviewed = null;
+  let resultTimer = null;
   function failStartup(message) {
     $("appError").textContent = message;
     $("appError").hidden = false;
@@ -25,28 +25,37 @@
     );
     return;
   }
-  if (!window.bootstrap) {
-    failStartup(
-      "Chưa tải được thành phần giao diện. Vui lòng kiểm tra kết nối mạng và tải lại trang.",
-    );
-    return;
-  }
   if (
-    ["studentName", "studentId", "course", "submissionDate"].some((id) => !$(id))
+    [
+      "studentName",
+      "studentId",
+      "course",
+      "submissionDate",
+      "resultOverlay",
+      "closeResult",
+    ].some((id) => !$(id))
   ) {
     failStartup(
       "Giao diện đang dùng phiên bản cũ. Vui lòng nhấn Ctrl+F5 để tải lại trang.",
     );
     return;
   }
-  const confirmModal = new bootstrap.Modal($("confirmModal"));
-  const resultModal = new bootstrap.Modal($("resultModal"));
+
+  function setInvalid(element, invalid) {
+    element.classList.toggle("is-invalid", invalid);
+    if (invalid) element.setAttribute("aria-invalid", "true");
+    else element.removeAttribute("aria-invalid");
+  }
+  function formatFileSize(bytes) {
+    if (bytes >= 1073741824) return (bytes / 1073741824).toFixed(1) + " GB";
+    if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + " MB";
+    return Math.ceil(bytes / 1024) + " KB";
+  }
 
   function renderFiles() {
-    $("fileList").replaceChildren();
     $("fileSection").hidden = !files.length;
     $("fileCount").textContent = files.length + " file đã chọn";
-    files.forEach((file, index) => {
+    const items = files.map((file, index) => {
       const item = document.createElement("li");
       item.className = "file-item";
       const badge = document.createElement("span");
@@ -64,12 +73,7 @@
       name.title = file.name;
       const size = document.createElement("div");
       size.className = "file-size";
-      size.textContent =
-        file.size >= 1073741824
-          ? (file.size / 1073741824).toFixed(1) + " GB"
-          : file.size >= 1048576
-            ? (file.size / 1048576).toFixed(1) + " MB"
-            : Math.ceil(file.size / 1024) + " KB";
+      size.textContent = formatFileSize(file.size);
       const remove = document.createElement("button");
       remove.type = "button";
       remove.className = "remove-file";
@@ -78,8 +82,9 @@
       remove.textContent = "×";
       info.append(name, size);
       item.append(badge, info, remove);
-      $("fileList").append(item);
+      return item;
     });
+    $("fileList").replaceChildren(...items);
   }
   function addFiles(incoming) {
     if (busy) return;
@@ -88,8 +93,7 @@
     $("selectionFeedback").textContent = result.warnings.join(" ");
     $("selectionFeedback").hidden = !result.warnings.length;
     $("filesError").hidden = true;
-    $("dropzone").classList.remove("is-invalid");
-    $("dropzone").removeAttribute("aria-invalid");
+    setInvalid($("dropzone"), false);
     renderFiles();
   }
   $("dropzone").addEventListener("click", () => {
@@ -128,29 +132,72 @@
     $("submissionDate").disabled = !hasCourse;
     if (!hasCourse) {
       $("submissionDate").value = "";
-      $("submissionDate").classList.remove("is-invalid");
-      $("submissionDate").removeAttribute("aria-invalid");
+      setInvalid($("submissionDate"), false);
     }
   }
   syncDateConstraint();
 
-  for (const id of ["studentName", "studentId", "course", "submissionDate"]) {
-    $(id).addEventListener("input", () => {
-      $(id).classList.remove("is-invalid");
-      $(id).removeAttribute("aria-invalid");
-    });
-  }
+  $("studentName").addEventListener("input", () => setInvalid($("studentName"), false));
   $("course").addEventListener("change", () => {
-    $("course").classList.remove("is-invalid");
-    $("course").removeAttribute("aria-invalid");
+    setInvalid($("course"), false);
     syncDateConstraint();
   });
-  $("submissionDate").addEventListener("change", () => {
-    $("submissionDate").classList.remove("is-invalid");
-    $("submissionDate").removeAttribute("aria-invalid");
+  for (const eventName of ["input", "change"]) {
+    $("submissionDate").addEventListener(eventName, () =>
+      setInvalid($("submissionDate"), false),
+    );
+  }
+
+  function setBusy(value) {
+    busy = value;
+    $("formFields").disabled = value;
+    form.setAttribute("aria-busy", String(value));
+    $("submitSpinner").hidden = !value;
+    $("submitLabel").textContent = value ? "Đang gửi bài…" : "Gửi bài tập";
+    $("progressSection").hidden = !value;
+  }
+  function hideResult() {
+    if (resultTimer) {
+      clearTimeout(resultTimer);
+      resultTimer = null;
+    }
+    $("resultOverlay").hidden = true;
+  }
+  function showResult(success, message, receipts) {
+    if (resultTimer) {
+      clearTimeout(resultTimer);
+      resultTimer = null;
+    }
+    $("resultTitle").textContent = success
+      ? "Nộp bài thành công!"
+      : "Chưa hoàn tất nộp bài";
+    $("resultTitle").classList.toggle("text-success", success);
+    $("resultTitle").classList.toggle("text-warning", !success);
+    $("resultMessage").textContent = message;
+    const items = UploadCore.confirmedFiles(receipts).map((file) => {
+      const item = document.createElement("li");
+      const link = document.createElement("a");
+      link.href = file.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = file.name + " ↗";
+      item.append(link);
+      return item;
+    });
+    $("resultFiles").replaceChildren(...items);
+    $("resultOverlay").hidden = false;
+    $("closeResult").focus();
+    if (success) {
+      resultTimer = setTimeout(hideResult, 10000);
+      if (resultTimer && typeof resultTimer.unref === "function") resultTimer.unref();
+    }
+  }
+  $("closeResult").addEventListener("click", hideResult);
+  $("resultOverlay").addEventListener("click", (event) => {
+    if (event.target === $("resultOverlay")) hideResult();
   });
 
-  form.addEventListener("submit", (event) => {
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (busy) return;
     const submissionDate = UploadCore.normalizeSubmissionDate(
@@ -163,97 +210,26 @@
       submissionDate,
     };
     const nameInvalid = !student.studentName;
-    const studentIdInvalid = !student.studentId;
     const validations = [
       ["studentName", nameInvalid],
-      ["studentId", studentIdInvalid],
       ["course", !student.course],
       ["submissionDate", !student.submissionDate],
     ];
-    for (const [id, invalid] of validations) {
-      $(id).classList.toggle("is-invalid", invalid);
-      $(id).setAttribute("aria-invalid", String(invalid));
-    }
+    for (const [id, invalid] of validations) setInvalid($(id), invalid);
     $("filesError").hidden = !!files.length;
-    $("dropzone").classList.toggle("is-invalid", !files.length);
-    $("dropzone").setAttribute("aria-invalid", String(!files.length));
+    setInvalid($("dropzone"), !files.length);
     const invalidField = validations.find(([_id, invalid]) => invalid);
     if (invalidField || !files.length) {
       $(invalidField ? invalidField[0] : "dropzone").focus();
       return;
     }
-    reviewed = { student, files: files.slice() };
-    $("confirmDetails").replaceChildren();
-    for (const [label, value] of [
-      ["Họ tên", student.studentName],
-      ["Pháp danh", student.studentId],
-      ["Bậc", student.course],
-      ["Ngày nộp", student.submissionDate],
-      ["Bài tập", files.map((file) => file.name).join(", ")],
-    ]) {
-      const term = document.createElement("dt");
-      const detail = document.createElement("dd");
-      term.textContent = label;
-      detail.textContent = value;
-      $("confirmDetails").append(term, detail);
-    }
-    $("confirmSubmit").disabled = true;
-    $("confirmModal").addEventListener(
-      "shown.bs.modal",
-      () => {
-        if (!busy) $("confirmSubmit").disabled = false;
-      },
-      { once: true },
-    );
-    confirmModal.show();
-  });
-
-  function setBusy(value) {
-    busy = value;
-    $("formFields").disabled = value;
-    $("confirmSubmit").disabled = value;
-    form.setAttribute("aria-busy", String(value));
-    $("submitSpinner").hidden = !value;
-    $("submitLabel").textContent = value ? "Đang gửi bài…" : "Gửi bài tập";
-    $("progressSection").hidden = !value;
-  }
-  function showResult(success, message, receipts) {
-    $("resultTitle").textContent = success
-      ? "Nộp bài thành công!"
-      : "Chưa hoàn tất nộp bài";
-    $("resultTitle").classList.toggle("text-success", success);
-    $("resultTitle").classList.toggle("text-warning", !success);
-    $("resultMessage").textContent = message;
-    $("resultFiles").replaceChildren();
-    for (const file of UploadCore.confirmedFiles(receipts)) {
-      const item = document.createElement("li");
-      const link = document.createElement("a");
-      link.href = file.url;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.textContent = file.name + " ↗";
-      item.append(link);
-      $("resultFiles").append(item);
-    }
-    resultModal.show();
-  }
-  $("confirmSubmit").addEventListener("click", async () => {
-    if (busy || !reviewed) return;
-    const submission = reviewed;
-    reviewed = null;
+    const submissionFiles = files.slice();
     setBusy(true);
-    const hidden = new Promise((resolve) =>
-      $("confirmModal").addEventListener("hidden.bs.modal", resolve, {
-        once: true,
-      }),
-    );
-    confirmModal.hide();
-    await hidden;
     try {
       const receipts = await UploadCore.sendSubmission(
         API_URL,
-        submission.student,
-        submission.files,
+        student,
+        submissionFiles,
         (value, label) => {
           $("progressBar").style.width = value + "%";
           $("progressTrack").setAttribute("aria-valuenow", String(value));
@@ -276,7 +252,7 @@
       const partial = error.uploadedFiles || [];
       if (partial.length) {
         const completed = new Set(partial.map((file) => file.sourceIndex));
-        files = submission.files.filter(
+        files = submissionFiles.filter(
           (_file, index) => !completed.has(index),
         );
         renderFiles();

@@ -46,8 +46,6 @@ function startUploads_(data) {
     typeof data.studentId === "string" ? data.studentId.trim() : "";
   if (!studentName)
     throw new Error("Vui lòng nhập họ tên hợp lệ.");
-  if (!studentId)
-    throw new Error("Vui lòng nhập pháp danh.");
   var rawCourse = typeof data.course === "string" ? data.course : "";
   var course = rawCourse.trim().replace(/\s+/g, " ");
   if (!course || /[\r\n\t]/.test(rawCourse))
@@ -74,7 +72,7 @@ function startUploads_(data) {
         ? f.mimeType
         : "application/octet-stream";
     return {
-      name: studentId + "_" + studentName + "_" + f.name,
+      name: (studentId ? studentId + "_" : "") + studentName + "_" + f.name,
       sourceName: f.name,
       size: f.size,
       mimeType: mimeType,
@@ -100,7 +98,7 @@ function startUploads_(data) {
           parents: [targetFolderId],
           description:
             "Pháp danh: " +
-            studentId +
+            (studentId || "Không có") +
             "\nHọ tên: " +
             studentName +
             "\nBậc: " +
