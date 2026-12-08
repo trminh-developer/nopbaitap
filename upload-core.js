@@ -216,19 +216,15 @@
       throw new Error("Vui lòng chọn từ 1 đến 10 file, tối đa 1 GB mỗi file.");
     const saved = [];
     try {
-      const studentClass = normalizeClass(student.studentClass);
-      if (
-        !studentClass ||
-        studentClass.length > 64 ||
-        /[\r\n\t]/.test(studentClass)
-      )
-        throw new Error("Vui lòng nhập lớp hợp lệ (tối đa 64 ký tự).");
+      const rawCourse = typeof student.course === "string" ? student.course : "";
+      const course = rawCourse.trim().substring(0, 150).replace(/\s+/g, " ");
+      if (!course || /[\r\n\t]/.test(rawCourse))
+        throw new Error("Vui lòng chọn bậc hợp lệ (tối đa 150 ký tự).");
       onProgress(1, "Đang chuẩn bị nộp bài…");
       const ready = await post(apiUrl, {
         studentName: student.studentName,
         studentId: student.studentId,
-        studentClass,
-        course: typeof student.course === "string" ? student.course.trim() : "",
+        course,
         action: "start",
         files: files.map((file) => ({
           name: file.name,

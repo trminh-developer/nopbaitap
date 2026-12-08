@@ -44,21 +44,25 @@
                   <div class="invalid-feedback" id="nameError">Vui lòng nhập họ và tên.</div>
                 </div>
                 <div class="col-sm-6">
-                  <label class="form-label" for="studentId">IDSV:</label>
+                  <label class="form-label" for="studentId">Pháp danh</label>
                   <input class="form-control" id="studentId" name="studentId" autocomplete="off"
-                    placeholder="Mã sinh viên của bạn" required minlength="6" maxlength="10"
-                    aria-describedby="studentIdError">
-                  <div class="invalid-feedback" id="studentIdError">Vui lòng nhập mã sinh viên</div>
+                    placeholder="Nhập pháp danh" required maxlength="64" aria-describedby="studentIdError">
+                  <div class="invalid-feedback" id="studentIdError">Vui lòng nhập pháp danh.</div>
                 </div>
-                <div class="col-sm-6">
-                  <label class="form-label" for="studentClass">Lớp</label>
-                  <input class="form-control" type="text" id="studentClass" name="studentClass" placeholder="VD: IT25B"
-                    autocomplete="on" required maxlength="64">
-                </div>
-                <div class="col-sm-6">
-                  <label class="form-label" for="course">Học phần</label>
-                  <input class="form-control" type="text" id="course" name="course" placeholder="Nhập học phần" required
-                    maxlength="150">
+                <div class="col-12">
+                  <label class="form-label" for="course">Bậc</label>
+                  <select class="form-select" id="course" name="course" required aria-describedby="courseError">
+                    <option value="" disabled selected>-- Chọn bậc --</option>
+                    <option value="Bậc 1">Mở mắt</option>
+                    <option value="Bậc 2">Cánh mềm</option>
+                    <option value="Bậc 3">Chân cứng</option>
+                    <option value="Bậc 4">Tung bay</option>
+                    <option value="Bậc 5">Hướng thiện</option>
+                    <option value="Bậc 6">Sơ thiện</option>
+                    <option value="Bậc 7">Trung thiện</option>
+                    <option value="Bậc 8">Chánh thiện</option>
+                  </select>
+                  <div class="invalid-feedback" id="courseError">Vui lòng chọn bậc.</div>
                 </div>
               </div>
               <div class="attachment-heading"><span>FILE BÀI TẬP</span><span>Tối đa 1 GB / file</span></div>

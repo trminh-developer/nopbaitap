@@ -47,21 +47,11 @@ function startUploads_(data) {
   if (!studentName || studentName.length > 150)
     throw new Error("Vui lòng nhập họ tên hợp lệ.");
   if (!studentId || studentId.length > 64)
-    throw new Error("Vui lòng nhập mã sinh viên (tối đa 64 ký tự).");
-  var studentClass =
-    typeof data.studentClass === "string"
-      ? data.studentClass.trim().toUpperCase()
-      : "";
-  if (
-    !studentClass ||
-    studentClass.length > 64 ||
-    /[\r\n\t]/.test(studentClass)
-  )
-    throw new Error("Vui lòng nhập lớp hợp lệ (tối đa 64 ký tự).");
-  var course =
-    typeof data.course === "string"
-      ? data.course.trim().substring(0, 150).replace(/\s+/g, " ") || "NoCourse"
-      : "NoCourse";
+    throw new Error("Vui lòng nhập pháp danh (tối đa 64 ký tự).");
+  var rawCourse = typeof data.course === "string" ? data.course : "";
+  var course = rawCourse.trim().substring(0, 150).replace(/\s+/g, " ");
+  if (!course || /[\r\n\t]/.test(rawCourse))
+    throw new Error("Vui lòng chọn bậc hợp lệ (tối đa 150 ký tự).");
   // Chỉ nhận metadata tại bước này; không nạp nguyên file vào Apps Script.
   var files = data.files.map(function (f) {
     if (
@@ -81,28 +71,14 @@ function startUploads_(data) {
         ? f.mimeType
         : "application/octet-stream";
     return {
-      name:
-        "[" +
-        studentClass +
-        "]-[" +
-        course +
-        "] " +
-        studentId +
-        "_" +
-        studentName +
-        "_" +
-        f.name,
+      name: studentId + "_" + studentName + "_" + f.name,
       sourceName: f.name,
       size: f.size,
       mimeType: mimeType,
     };
   });
   DriveApp.getFolderById(UPLOAD_FOLDER_ID).getName();
-  var classFolderId = getOrCreateSubfolder_(UPLOAD_FOLDER_ID, studentClass);
-  var targetFolderId = classFolderId;
-  if (course && course !== "NoCourse") {
-    targetFolderId = getOrCreateSubfolder_(classFolderId, course);
-  }
+  var targetFolderId = getOrCreateSubfolder_(UPLOAD_FOLDER_ID, course);
   var uploads = files.map(function (file) {
     var response = driveFetch_(
       "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=id,name,size,webViewLink,parents",
@@ -119,13 +95,11 @@ function startUploads_(data) {
           mimeType: file.mimeType,
           parents: [targetFolderId],
           description:
-            "Student ID: " +
+            "Pháp danh: " +
             studentId +
             "\nHọ tên: " +
             studentName +
-            "\nLớp: " +
-            studentClass +
-            "\nHọc phần: " +
+            "\nBậc: " +
             course,
         }),
       },

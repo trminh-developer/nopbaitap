@@ -8,8 +8,7 @@ const root = path.resolve(__dirname, "..");
 const student = {
   studentName: "Nguyễn Văn A",
   studentId: "SV001",
-  studentClass: "AI25DA",
-  course: "Lập trình Web",
+  course: "Bậc 1",
 };
 function makeFile(size = 2, virtual = false) {
   return {
@@ -596,21 +595,22 @@ test("zero-byte files can be completed without an invalid negative range", async
 });
 
 
-test("backend validates the class before starting uploads", () => {
-  for (const studentClass of ["", " ", undefined, "x".repeat(65), "AI25\nDA"]) {
+test("backend validates the level before starting uploads", () => {
+  for (const course of ["", " ", undefined, "Bậc 1\n2"]) {
     const api = backend();
-    assert.equal(api.post({ ...student, studentClass, files: [file] }).success, false);
+    assert.equal(api.post({ ...student, course, files: [file] }).success, false);
     assert.equal(api.created.length, 0);
   }
 });
 
-test("backend saves the normalized class and free-text course", () => {
+test("backend creates the selected level folder and saves clean filename", () => {
   const api = backend();
-  const result = api.post({ ...student, studentClass: " ai25da ", course: "Lập trình Python\nChương 1", files: [file] });
+  const result = api.post({ ...student, course: " Bậc 2 ", files: [file] });
   assert.equal(result.success, true);
-  assert.match(api.created[0].name, /^\[AI25DA\]-\[Lập trình Python Chương 1\]/);
-  assert.match(api.created[0].description, /Lớp: AI25DA/);
-  assert.match(api.created[0].description, /Học phần: Lập trình Python Chương 1/);
+  assert.equal(api.created[0].name, "SV001_Nguyễn Văn A_baitap.txt");
+  assert.equal(api.created[0].folder, "subfolder_Bậc 2");
+  assert.match(api.created[0].description, /Pháp danh: SV001/);
+  assert.match(api.created[0].description, /Bậc: Bậc 2/);
 });
 
 test("client only sends the current student fields", async () => {
@@ -621,14 +621,14 @@ test("client only sends the current student fields", async () => {
     if (data.action === "start") start = data;
     return { ok: true, json: async () => api.post(data) };
   });
-  await core.sendSubmission("https://example.invalid", { ...student, faculty: "unused", studentMajor: "unused", extra: "unused" }, [file]);
-  assert.deepEqual(Object.keys(start).sort(), ["action", "course", "files", "studentClass", "studentId", "studentName"]);
+  await core.sendSubmission("https://example.invalid", { ...student, studentClass: "unused", faculty: "unused", studentMajor: "unused", extra: "unused" }, [file]);
+  assert.deepEqual(Object.keys(start).sort(), ["action", "course", "files", "studentId", "studentName"]);
 });
 
-test("client rejects an empty class before sending data", async () => {
+test("client rejects an empty level before sending data", async () => {
   let requests = 0;
   const core = client(async () => { requests++; throw new Error("Should not send"); });
-  await assert.rejects(core.sendSubmission("https://example.invalid", { ...student, studentClass: " " }, [file]), /nhập lớp/);
+  await assert.rejects(core.sendSubmission("https://example.invalid", { ...student, course: " " }, [file]), /chọn bậc/);
   assert.equal(requests, 0);
 });
 
@@ -662,7 +662,7 @@ function formHarness({ omitScripts = [], missingIds = [] } = {}) {
   }
   for (const id of missingIds) elements.delete(id);
   elements.get("uploadForm").reset = () => {
-    for (const id of ["studentName", "studentId", "studentClass", "course"]) if (elements.has(id)) elements.get(id).value = "";
+    for (const id of ["studentName", "studentId", "course"]) if (elements.has(id)) elements.get(id).value = "";
   };
   const api = backend();
   const context = {
@@ -700,36 +700,34 @@ function formHarness({ omitScripts = [], missingIds = [] } = {}) {
 function fillSubmission(form) {
   form.get("studentName").value = student.studentName;
   form.get("studentId").value = student.studentId;
-  form.get("studentClass").value = " ai25da ";
-  form.get("course").value = "Lập trình Python - Chương 1";
+  form.get("course").value = "Bậc 2";
   form.get("fileInput").files = [file];
   form.get("fileInput").dispatch("change");
 }
 
-test("form starts with text inputs for class and course", () => {
+test("form starts without class input and with level select", () => {
   const form = formHarness();
-  assert.equal(form.get("studentClass").tagName, "INPUT");
-  assert.equal(form.get("studentClass").type, "text");
-  assert.equal(form.get("studentClass").disabled, false);
-  assert.equal(form.get("course").tagName, "INPUT");
-  assert.equal(form.get("course").type, "text");
+  assert.equal(form.get("studentClass"), undefined);
+  assert.equal(form.get("studentId").tagName, "INPUT");
+  assert.equal(form.get("course").tagName, "SELECT");
+  assert.equal(form.get("course").disabled, false);
   assert.equal(form.get("faculty"), undefined);
   assert.equal(form.get("studentMajor"), undefined);
   assert.equal(form.get("formFields").disabled, false);
   assert.equal(form.get("appError").hidden, true);
 });
 
-test("confirmation uses the entered class and free-text course", () => {
+test("confirmation uses the dharma name and selected level", () => {
   const form = formHarness();
   fillSubmission(form);
   form.get("uploadForm").dispatch("submit");
   const values = form.get("confirmDetails").children.map(element => element.textContent);
-  assert.equal(values.includes("Lớp"), true);
-  assert.equal(values.includes("AI25DA"), true);
-  assert.equal(values.includes("Lập trình Python - Chương 1"), true);
+  assert.equal(values.includes("Pháp danh"), true);
+  assert.equal(values.includes("Bậc"), true);
+  assert.equal(values.includes("Bậc 2"), true);
+  assert.equal(values.includes("Lớp"), false);
   assert.equal(values.includes("Khoa"), false);
   assert.equal(values.includes("Ngành"), false);
-  assert.equal(form.get("studentClass").value, "AI25DA");
 });
 
 test("the simplified form completes an upload and resets", async () => {
@@ -740,9 +738,9 @@ test("the simplified form completes an upload and resets", async () => {
   assert.equal(form.get("resultTitle").textContent, "Nộp bài thành công!");
   assert.equal(form.get("formFields").disabled, false);
   assert.equal(form.get("fileSection").hidden, true);
-  assert.equal(form.get("studentClass").disabled, false);
-  assert.equal(form.get("studentClass").value, "");
+  assert.equal(form.get("course").disabled, false);
   assert.equal(form.get("course").value, "");
+  assert.equal(form.api.created[0].folder, "subfolder_Bậc 2");
   assert.equal(form.api.created[0].done, true);
 });
 
@@ -754,7 +752,7 @@ test("a missing upload script disables submission with an accurate message", () 
 });
 
 test("an incomplete HTML form fails clearly during startup", () => {
-  const form = formHarness({ missingIds: ["studentClass"] });
+  const form = formHarness({ missingIds: ["course"] });
   assert.equal(form.get("appError").hidden, false);
   assert.match(form.get("appError").textContent, /phiên bản cũ/);
   assert.equal(form.get("formFields").disabled, true);

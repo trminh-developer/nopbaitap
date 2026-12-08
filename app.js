@@ -32,7 +32,7 @@
     return;
   }
   if (
-    ["studentName", "studentId", "studentClass", "course"].some((id) => !$(id))
+    ["studentName", "studentId", "course"].some((id) => !$(id))
   ) {
     failStartup(
       "Giao diện đang dùng phiên bản cũ. Vui lòng nhấn Ctrl+F5 để tải lại trang.",
@@ -41,12 +41,6 @@
   }
   const confirmModal = new bootstrap.Modal($("confirmModal"));
   const resultModal = new bootstrap.Modal($("resultModal"));
-
-  $("studentClass").addEventListener("blur", () => {
-    $("studentClass").value = UploadCore.normalizeClass(
-      $("studentClass").value,
-    );
-  });
 
   function renderFiles() {
     $("fileList").replaceChildren();
@@ -129,11 +123,16 @@
       renderFiles();
     }
   });
-  for (const id of ["studentName", "studentId", "studentClass"])
+  for (const id of ["studentName", "studentId", "course"]) {
     $(id).addEventListener("input", () => {
       $(id).classList.remove("is-invalid");
       $(id).removeAttribute("aria-invalid");
     });
+  }
+  $("course").addEventListener("change", () => {
+    $("course").classList.remove("is-invalid");
+    $("course").removeAttribute("aria-invalid");
+  });
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -141,7 +140,6 @@
     const student = {
       studentName: $("studentName").value.trim(),
       studentId: $("studentId").value.trim(),
-      studentClass: UploadCore.normalizeClass($("studentClass").value),
       course: $("course").value.trim(),
     };
     const nameInvalid = !student.studentName;
@@ -150,10 +148,7 @@
     const validations = [
       ["studentName", nameInvalid],
       ["studentId", studentIdInvalid],
-      [
-        "studentClass",
-        !student.studentClass || student.studentClass.length > 64,
-      ],
+      ["course", !student.course || student.course.length > 150],
     ];
     for (const [id, invalid] of validations) {
       $(id).classList.toggle("is-invalid", invalid);
@@ -167,14 +162,12 @@
       $(invalidField ? invalidField[0] : "dropzone").focus();
       return;
     }
-    $("studentClass").value = student.studentClass;
     reviewed = { student, files: files.slice() };
     $("confirmDetails").replaceChildren();
     for (const [label, value] of [
       ["Họ tên", student.studentName],
-      ["Student ID", student.studentId],
-      ["Lớp", student.studentClass],
-      ["Học phần", student.course || "Chưa nhập"],
+      ["Pháp danh", student.studentId],
+      ["Bậc", student.course],
       ["Bài tập", files.map((file) => file.name).join(", ")],
     ]) {
       const term = document.createElement("dt");
