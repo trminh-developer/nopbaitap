@@ -218,6 +218,13 @@ h1 > span {
   letter-spacing: -0.6px;
   margin: 0;
 }
+.form-logo {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
 .card-symbol {
   display: grid;
   place-items: center;
