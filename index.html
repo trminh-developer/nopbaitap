@@ -49,7 +49,7 @@
                     placeholder="Nhập pháp danh" required aria-describedby="studentIdError">
                   <div class="invalid-feedback" id="studentIdError">Vui lòng nhập pháp danh.</div>
                 </div>
-                <div class="col-12">
+                <div class="col-sm-6">
                   <label class="form-label" for="course">Bậc</label>
                   <select class="form-select" id="course" name="course" required aria-describedby="courseError">
                     <option value="" disabled selected>-- Chọn bậc --</option>
@@ -63,6 +63,13 @@
                     <option value="Chánh thiện">Chánh thiện</option>
                   </select>
                   <div class="invalid-feedback" id="courseError">Vui lòng chọn bậc.</div>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="submissionDate">Ngày nộp</label>
+                  <input type="date" class="form-control" id="submissionDate" name="submissionDate"
+                    required disabled aria-describedby="submissionDateError"
+                    title="Vui lòng chọn bậc trước khi chọn ngày">
+                  <div class="invalid-feedback" id="submissionDateError">Vui lòng chọn ngày nộp.</div>
                 </div>
               </div>
               <div class="attachment-heading"><span>FILE BÀI TẬP</span><span>Tối đa 1 GB / file</span></div>

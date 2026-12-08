@@ -9,6 +9,7 @@ const student = {
   studentName: "Nguyễn Văn A",
   studentId: "SV001",
   course: "Bậc 1",
+  submissionDate: "2026-12-08",
 };
 function makeFile(size = 2, virtual = false) {
   return {
@@ -33,6 +34,7 @@ const receipt = (id) => ({
 
 function backend(options = {}) {
   const created = [];
+  const folders = [];
   const properties = new Map([["UPLOAD_SIGNING_SECRET", "test-secret"]]);
   const response = (code, data = {}, headers = {}) => ({
     getResponseCode: () => code,
@@ -54,11 +56,18 @@ function backend(options = {}) {
           getName: () => "Assignments",
           getId: () => id || "root_folder",
           getFoldersByName: () => ({ hasNext: () => false }),
-          createFolder: (name) => ({
-            getId: () => "subfolder_" + name,
-            getFoldersByName: () => ({ hasNext: () => false }),
-            createFolder: (sub) => ({ getId: () => "subfolder_" + sub }),
-          }),
+          createFolder: (name) => {
+            const folderId =
+              id && id.startsWith("subfolder_")
+                ? id + "/" + name
+                : "subfolder_" + name;
+            folders.push({ id: folderId, parentId: id, name });
+            return {
+              getId: () => folderId,
+              getFoldersByName: () => ({ hasNext: () => false }),
+              createFolder: (sub) => ({ getId: () => folderId + "/" + sub }),
+            };
+          },
         };
       },
     },
@@ -163,6 +172,7 @@ function backend(options = {}) {
   );
   return {
     created,
+    folders,
     context,
     post: (body) =>
       JSON.parse(
@@ -603,14 +613,35 @@ test("backend validates the level before starting uploads", () => {
   }
 });
 
-test("backend creates the selected level folder and saves clean filename", () => {
+test("backend creates the selected level folder, date folder and saves clean filename", () => {
   const api = backend();
-  const result = api.post({ ...student, course: " Bậc 2 ", files: [file] });
+  const result = api.post({
+    ...student,
+    course: " Bậc 2 ",
+    submissionDate: "2026-12-08",
+    files: [file],
+  });
   assert.equal(result.success, true);
+  assert.equal(api.folders.length, 2);
+  assert.equal(api.folders[0].name, "Bậc 2");
+  assert.equal(api.folders[1].parentId, "subfolder_Bậc 2");
+  assert.equal(api.folders[1].name, "08/12/2026");
   assert.equal(api.created[0].name, "SV001_Nguyễn Văn A_baitap.txt");
-  assert.equal(api.created[0].folder, "subfolder_Bậc 2");
+  assert.equal(api.created[0].folder, "subfolder_Bậc 2/08/12/2026");
   assert.match(api.created[0].description, /Pháp danh: SV001/);
   assert.match(api.created[0].description, /Bậc: Bậc 2/);
+  assert.match(api.created[0].description, /Ngày nộp: 08\/12\/2026/);
+});
+
+test("backend validates submissionDate before creating folders or files", () => {
+  for (const submissionDate of [undefined, "", " ", "2026-02-30", "2026-13-01", "08-12-2026", "invalid"]) {
+    const api = backend();
+    const result = api.post({ ...student, submissionDate, files: [file] });
+    assert.equal(result.success, false);
+    assert.match(result.message, /ngày nộp/);
+    assert.equal(api.folders.length, 0);
+    assert.equal(api.created.length, 0);
+  }
 });
 
 test("client only sends the current student fields", async () => {
@@ -622,7 +653,8 @@ test("client only sends the current student fields", async () => {
     return { ok: true, json: async () => api.post(data) };
   });
   await core.sendSubmission("https://example.invalid", { ...student, studentClass: "unused", faculty: "unused", studentMajor: "unused", extra: "unused" }, [file]);
-  assert.deepEqual(Object.keys(start).sort(), ["action", "course", "files", "studentId", "studentName"]);
+  assert.deepEqual(Object.keys(start).sort(), ["action", "course", "files", "studentId", "studentName", "submissionDate"]);
+  assert.equal(start.submissionDate, "08/12/2026");
 });
 
 test("client rejects an empty level before sending data", async () => {
@@ -630,6 +662,28 @@ test("client rejects an empty level before sending data", async () => {
   const core = client(async () => { requests++; throw new Error("Should not send"); });
   await assert.rejects(core.sendSubmission("https://example.invalid", { ...student, course: " " }, [file]), /chọn bậc/);
   assert.equal(requests, 0);
+});
+
+test("client rejects missing or invalid submissionDate before sending data", async () => {
+  let requests = 0;
+  const core = client(async () => { requests++; throw new Error("Should not send"); });
+  for (const submissionDate of [undefined, "", "2026-02-30", "bad"]) {
+    await assert.rejects(
+      core.sendSubmission("https://example.invalid", { ...student, submissionDate }, [file]),
+      /ngày nộp/,
+    );
+  }
+  assert.equal(requests, 0);
+});
+
+test("normalizeSubmissionDate formats valid dates as DD/MM/YYYY and rejects invalid dates", () => {
+  const core = client();
+  assert.equal(core.normalizeSubmissionDate("2026-12-08"), "08/12/2026");
+  assert.equal(core.normalizeSubmissionDate(" 2024-02-29 "), "29/02/2024");
+  assert.equal(core.normalizeSubmissionDate("08/12/2026"), "08/12/2026");
+  assert.equal(core.normalizeSubmissionDate("2025-02-29"), "");
+  assert.equal(core.normalizeSubmissionDate("2026-04-31"), "");
+  assert.equal(core.normalizeSubmissionDate(""), "");
 });
 
 
@@ -662,7 +716,7 @@ function formHarness({ omitScripts = [], missingIds = [] } = {}) {
   }
   for (const id of missingIds) elements.delete(id);
   elements.get("uploadForm").reset = () => {
-    for (const id of ["studentName", "studentId", "course"]) if (elements.has(id)) elements.get(id).value = "";
+    for (const id of ["studentName", "studentId", "course", "submissionDate"]) if (elements.has(id)) elements.get(id).value = "";
   };
   const api = backend();
   const context = {
@@ -701,23 +755,40 @@ function fillSubmission(form) {
   form.get("studentName").value = student.studentName;
   form.get("studentId").value = student.studentId;
   form.get("course").value = "Bậc 2";
+  form.get("course").dispatch("change");
+  form.get("submissionDate").value = "2026-12-08";
   form.get("fileInput").files = [file];
   form.get("fileInput").dispatch("change");
 }
 
-test("form starts without class input and with level select", () => {
+test("form starts without class input, with level select, and date disabled until level is chosen", () => {
   const form = formHarness();
   assert.equal(form.get("studentClass"), undefined);
   assert.equal(form.get("studentId").tagName, "INPUT");
   assert.equal(form.get("course").tagName, "SELECT");
   assert.equal(form.get("course").disabled, false);
+  assert.equal(form.get("submissionDate").tagName, "INPUT");
+  assert.equal(form.get("submissionDate").type, "date");
+  assert.equal(form.get("submissionDate").disabled, true);
   assert.equal(form.get("faculty"), undefined);
   assert.equal(form.get("studentMajor"), undefined);
   assert.equal(form.get("formFields").disabled, false);
   assert.equal(form.get("appError").hidden, true);
 });
 
-test("confirmation uses the dharma name and selected level", () => {
+test("selecting and clearing level enables, disables, and clears submissionDate", () => {
+  const form = formHarness();
+  form.get("course").value = "Bậc 2";
+  form.get("course").dispatch("change");
+  assert.equal(form.get("submissionDate").disabled, false);
+  form.get("submissionDate").value = "2026-12-08";
+  form.get("course").value = "";
+  form.get("course").dispatch("change");
+  assert.equal(form.get("submissionDate").disabled, true);
+  assert.equal(form.get("submissionDate").value, "");
+});
+
+test("confirmation uses the dharma name, selected level, and DD/MM/YYYY date", () => {
   const form = formHarness();
   fillSubmission(form);
   form.get("uploadForm").dispatch("submit");
@@ -725,12 +796,14 @@ test("confirmation uses the dharma name and selected level", () => {
   assert.equal(values.includes("Pháp danh"), true);
   assert.equal(values.includes("Bậc"), true);
   assert.equal(values.includes("Bậc 2"), true);
+  assert.equal(values.includes("Ngày nộp"), true);
+  assert.equal(values.includes("08/12/2026"), true);
   assert.equal(values.includes("Lớp"), false);
   assert.equal(values.includes("Khoa"), false);
   assert.equal(values.includes("Ngành"), false);
 });
 
-test("the simplified form completes an upload and resets", async () => {
+test("the simplified form completes an upload into level/date folder and resets", async () => {
   const form = formHarness();
   fillSubmission(form);
   await form.get("uploadForm").dispatch("submit");
@@ -740,7 +813,9 @@ test("the simplified form completes an upload and resets", async () => {
   assert.equal(form.get("fileSection").hidden, true);
   assert.equal(form.get("course").disabled, false);
   assert.equal(form.get("course").value, "");
-  assert.equal(form.api.created[0].folder, "subfolder_Bậc 2");
+  assert.equal(form.get("submissionDate").disabled, true);
+  assert.equal(form.get("submissionDate").value, "");
+  assert.equal(form.api.created[0].folder, "subfolder_Bậc 2/08/12/2026");
   assert.equal(form.api.created[0].done, true);
 });
 

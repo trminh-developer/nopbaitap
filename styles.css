@@ -277,6 +277,9 @@ fieldset {
   background-color: #11131c;
   opacity: 0.6;
 }
+input[type="date"] {
+  color-scheme: dark;
+}
 .attachment-heading {
   display: flex;
   flex-wrap: wrap;

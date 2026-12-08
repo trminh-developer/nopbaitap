@@ -52,6 +52,9 @@ function startUploads_(data) {
   var course = rawCourse.trim().replace(/\s+/g, " ");
   if (!course || /[\r\n\t]/.test(rawCourse))
     throw new Error("Vui lòng chọn bậc hợp lệ.");
+  var submissionDate = normalizeSubmissionDate_(data.submissionDate);
+  if (!submissionDate)
+    throw new Error("Vui lòng chọn ngày nộp hợp lệ.");
   // Chỉ nhận metadata tại bước này; không nạp nguyên file vào Apps Script.
   var files = data.files.map(function (f) {
     if (
@@ -78,7 +81,8 @@ function startUploads_(data) {
     };
   });
   DriveApp.getFolderById(UPLOAD_FOLDER_ID).getName();
-  var targetFolderId = getOrCreateSubfolder_(UPLOAD_FOLDER_ID, course);
+  var courseFolderId = getOrCreateSubfolder_(UPLOAD_FOLDER_ID, course);
+  var targetFolderId = getOrCreateSubfolder_(courseFolderId, submissionDate, true);
   var uploads = files.map(function (file) {
     var response = driveFetch_(
       "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=id,name,size,webViewLink,parents",
@@ -100,7 +104,9 @@ function startUploads_(data) {
             "\nHọ tên: " +
             studentName +
             "\nBậc: " +
-            course,
+            course +
+            "\nNgày nộp: " +
+            submissionDate,
         }),
       },
     );
@@ -207,8 +213,47 @@ function parseUploadResult_(response, ticket) {
   };
 }
 
-function getOrCreateSubfolder_(parentFolderId, folderName) {
-  var sanitized = String(folderName || "").replace(/[\/\\:*?"<>|]/g, "_").trim();
+function normalizeSubmissionDate_(value) {
+  if (typeof value !== "string") return "";
+  var trimmed = value.trim();
+  var day;
+  var month;
+  var year;
+  var match = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (match) {
+    year = Number(match[1]);
+    month = Number(match[2]);
+    day = Number(match[3]);
+  } else {
+    match = trimmed.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (!match) return "";
+    day = Number(match[1]);
+    month = Number(match[2]);
+    year = Number(match[3]);
+  }
+  if (year < 1900 || month < 1 || month > 12 || day < 1 || day > 31) return "";
+  var probe = new Date(Date.UTC(year, month - 1, day));
+  if (
+    probe.getUTCFullYear() !== year ||
+    probe.getUTCMonth() !== month - 1 ||
+    probe.getUTCDate() !== day
+  ) {
+    return "";
+  }
+  return (
+    (day < 10 ? "0" : "") +
+    day +
+    "/" +
+    (month < 10 ? "0" : "") +
+    month +
+    "/" +
+    year
+  );
+}
+
+function getOrCreateSubfolder_(parentFolderId, folderName, preserveSlash) {
+  var pattern = preserveSlash ? /[\\:*?"<>|]/g : /[\/\\:*?"<>|]/g;
+  var sanitized = String(folderName || "").replace(pattern, "_").trim();
   if (!sanitized) sanitized = "Chung";
   var parent = DriveApp.getFolderById(parentFolderId);
   var folders = parent.getFoldersByName(sanitized);

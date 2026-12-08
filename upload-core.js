@@ -9,6 +9,44 @@
     return typeof value === "string" ? value.trim().toUpperCase() : "";
   }
 
+  function normalizeSubmissionDate(value) {
+    if (typeof value !== "string") return "";
+    const trimmed = value.trim();
+    let day;
+    let month;
+    let year;
+    let match = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (match) {
+      year = Number(match[1]);
+      month = Number(match[2]);
+      day = Number(match[3]);
+    } else {
+      match = trimmed.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      if (!match) return "";
+      day = Number(match[1]);
+      month = Number(match[2]);
+      year = Number(match[3]);
+    }
+    if (year < 1900 || month < 1 || month > 12 || day < 1 || day > 31) {
+      return "";
+    }
+    const probe = new Date(Date.UTC(year, month - 1, day));
+    if (
+      probe.getUTCFullYear() !== year ||
+      probe.getUTCMonth() !== month - 1 ||
+      probe.getUTCDate() !== day
+    ) {
+      return "";
+    }
+    return (
+      String(day).padStart(2, "0") +
+      "/" +
+      String(month).padStart(2, "0") +
+      "/" +
+      String(year)
+    );
+  }
+
   function mergeFiles(current, incoming) {
     const files = current.slice();
     const warnings = [];
@@ -220,11 +258,15 @@
       const course = rawCourse.trim().replace(/\s+/g, " ");
       if (!course || /[\r\n\t]/.test(rawCourse))
         throw new Error("Vui lòng chọn bậc hợp lệ.");
+      const submissionDate = normalizeSubmissionDate(student.submissionDate);
+      if (!submissionDate)
+        throw new Error("Vui lòng chọn ngày nộp hợp lệ.");
       onProgress(1, "Đang chuẩn bị nộp bài…");
       const ready = await post(apiUrl, {
         studentName: student.studentName,
         studentId: student.studentId,
         course,
+        submissionDate,
         action: "start",
         files: files.map((file) => ({
           name: file.name,
@@ -318,6 +360,7 @@
     MAX_SIZE,
     CHUNK_SIZE,
     normalizeClass,
+    normalizeSubmissionDate,
     mergeFiles,
     confirmedFiles,
     validateResponse,

@@ -32,7 +32,7 @@
     return;
   }
   if (
-    ["studentName", "studentId", "course"].some((id) => !$(id))
+    ["studentName", "studentId", "course", "submissionDate"].some((id) => !$(id))
   ) {
     failStartup(
       "Giao diện đang dùng phiên bản cũ. Vui lòng nhấn Ctrl+F5 để tải lại trang.",
@@ -123,7 +123,18 @@
       renderFiles();
     }
   });
-  for (const id of ["studentName", "studentId", "course"]) {
+  function syncDateConstraint() {
+    const hasCourse = Boolean($("course").value.trim());
+    $("submissionDate").disabled = !hasCourse;
+    if (!hasCourse) {
+      $("submissionDate").value = "";
+      $("submissionDate").classList.remove("is-invalid");
+      $("submissionDate").removeAttribute("aria-invalid");
+    }
+  }
+  syncDateConstraint();
+
+  for (const id of ["studentName", "studentId", "course", "submissionDate"]) {
     $(id).addEventListener("input", () => {
       $(id).classList.remove("is-invalid");
       $(id).removeAttribute("aria-invalid");
@@ -132,15 +143,24 @@
   $("course").addEventListener("change", () => {
     $("course").classList.remove("is-invalid");
     $("course").removeAttribute("aria-invalid");
+    syncDateConstraint();
+  });
+  $("submissionDate").addEventListener("change", () => {
+    $("submissionDate").classList.remove("is-invalid");
+    $("submissionDate").removeAttribute("aria-invalid");
   });
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     if (busy) return;
+    const submissionDate = UploadCore.normalizeSubmissionDate(
+      $("submissionDate").value.trim(),
+    );
     const student = {
       studentName: $("studentName").value.trim(),
       studentId: $("studentId").value.trim(),
       course: $("course").value.trim(),
+      submissionDate,
     };
     const nameInvalid = !student.studentName;
     const studentIdInvalid = !student.studentId;
@@ -148,6 +168,7 @@
       ["studentName", nameInvalid],
       ["studentId", studentIdInvalid],
       ["course", !student.course],
+      ["submissionDate", !student.submissionDate],
     ];
     for (const [id, invalid] of validations) {
       $(id).classList.toggle("is-invalid", invalid);
@@ -167,6 +188,7 @@
       ["Họ tên", student.studentName],
       ["Pháp danh", student.studentId],
       ["Bậc", student.course],
+      ["Ngày nộp", student.submissionDate],
       ["Bài tập", files.map((file) => file.name).join(", ")],
     ]) {
       const term = document.createElement("dt");
@@ -240,6 +262,7 @@
       );
       files = [];
       form.reset();
+      syncDateConstraint();
       renderFiles();
       $("selectionFeedback").hidden = true;
       showResult(
