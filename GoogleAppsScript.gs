@@ -44,14 +44,14 @@ function startUploads_(data) {
     typeof data.studentName === "string" ? data.studentName.trim() : "";
   var studentId =
     typeof data.studentId === "string" ? data.studentId.trim() : "";
-  if (!studentName || studentName.length > 150)
+  if (!studentName)
     throw new Error("Vui lòng nhập họ tên hợp lệ.");
-  if (!studentId || studentId.length > 64)
-    throw new Error("Vui lòng nhập pháp danh (tối đa 64 ký tự).");
+  if (!studentId)
+    throw new Error("Vui lòng nhập pháp danh.");
   var rawCourse = typeof data.course === "string" ? data.course : "";
-  var course = rawCourse.trim().substring(0, 150).replace(/\s+/g, " ");
+  var course = rawCourse.trim().replace(/\s+/g, " ");
   if (!course || /[\r\n\t]/.test(rawCourse))
-    throw new Error("Vui lòng chọn bậc hợp lệ (tối đa 150 ký tự).");
+    throw new Error("Vui lòng chọn bậc hợp lệ.");
   // Chỉ nhận metadata tại bước này; không nạp nguyên file vào Apps Script.
   var files = data.files.map(function (f) {
     if (

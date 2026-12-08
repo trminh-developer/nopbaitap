@@ -423,7 +423,7 @@ test("GET health reports the deployed protocol without creating Drive files", ()
 
 test("backend rejects missing Student ID and validates the 1 GB boundary", () => {
   const api = backend();
-  for (const studentId of ["", " ", undefined, "x".repeat(65)])
+  for (const studentId of ["", " ", undefined])
     assert.equal(
       api.post({ ...student, studentId, files: [file] }).success,
       false,

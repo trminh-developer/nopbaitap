@@ -217,9 +217,9 @@
     const saved = [];
     try {
       const rawCourse = typeof student.course === "string" ? student.course : "";
-      const course = rawCourse.trim().substring(0, 150).replace(/\s+/g, " ");
+      const course = rawCourse.trim().replace(/\s+/g, " ");
       if (!course || /[\r\n\t]/.test(rawCourse))
-        throw new Error("Vui lòng chọn bậc hợp lệ (tối đa 150 ký tự).");
+        throw new Error("Vui lòng chọn bậc hợp lệ.");
       onProgress(1, "Đang chuẩn bị nộp bài…");
       const ready = await post(apiUrl, {
         studentName: student.studentName,

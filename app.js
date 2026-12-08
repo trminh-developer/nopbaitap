@@ -143,12 +143,11 @@
       course: $("course").value.trim(),
     };
     const nameInvalid = !student.studentName;
-    const studentIdInvalid =
-      !student.studentId || student.studentId.length > 64;
+    const studentIdInvalid = !student.studentId;
     const validations = [
       ["studentName", nameInvalid],
       ["studentId", studentIdInvalid],
-      ["course", !student.course || student.course.length > 150],
+      ["course", !student.course],
     ];
     for (const [id, invalid] of validations) {
       $(id).classList.toggle("is-invalid", invalid);
